@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Account</title>
+  <link rel="stylesheet" href="alert.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: black;
+      color: white;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+    header {
+      background-image: url('assets/b-background-logo.png');
+      background-size: contain;
+      background-repeat: no-repeat;
+      background-position: center;
+      height: 300px;
+      width: 100%;
+      cursor: pointer;
+    }
+    .container {
+      background-color: #333;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+      width: 300px;
+      margin-top: 20px;
+      text-align: center;
+    }
+    input, button {
+      width: 100%;
+      padding: 10px;
+      margin: 10px 0;
+      border-radius: 4px;
+      border: 1px solid #555;
+      background-color: #444;
+      color: white;
+    }
+    button {
+      background-color: #4CAF50;
+      border: none;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #45a049;
+    }
+    #userInfo {
+      margin-top: 20px;
+    }
+    .button {
+      display: inline-block;
+      padding: 10px 20px;
+      margin: 10px;
+      font-size: 1.2em;
+      color: white;
+      background-color: #4CAF50;
+      text-decoration: none;
+      border-radius: 5px;
+      border: 2px solid white;
+    }
+    .button:hover {
+      background-color: #45a049;
+    }
+
+    /* Custom CSS for Popups */
+    .popup {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 1000;
+      animation: fadeIn 0.5s;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .close {
+      background-color: black;
+      border: none;
+      color: white;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <a href="index.html" style="width: 100%;">
+    <header></header>
+  </a>
+  <div class="container">
+    <div id="authContainer">
+      <input type="email" id="email" placeholder="Email">
+      <input type="password" id="password" placeholder="Password">
+      <button onclick="login()">Login</button>
+      <button onclick="signup()">Signup</button>
+    </div>
+    <div id="userActions" style="display: none;">
+      <button class="button" onclick="window.location.href='home.html'">Play</button>
+      <button class="button" onclick="window.location.href='leaderboard.html'">Leaderboards</button>
+      <button class="button" onclick="window.location.href='index.html'">Home</button>
+      <button class="button" onclick="logout()">Logout</button>
+    </div>
+    <div id="userInfo" style="display: none;">
+      <input type="text" id="name" placeholder="Name">
+      <button onclick="saveName()">Save Name</button>
+    </div>
+  </div>
+
+  <!-- Popup Container -->
+  <div id="popupContainer"></div>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyCn7gv7wUhFC3WcE-d0k2Yvo5k9GNvpQMM",
+      authDomain: "spmoney-sd.firebaseapp.com",
+      projectId: "spmoney-sd",
+      storageBucket: "spmoney-sd.appspot.com",
+      messagingSenderId: "89108859175",
+      appId: "1:89108859175:web:5113c175c1f6dfef868102",
+      measurementId: "G-JG4101ZJXV"
+    };
+
+    // Initialize Firebase
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const database = firebase.database();
+
+    // Function to show popup
+    function showPopup(message, type) {
+      const popupContainer = document.getElementById('popupContainer');
+      const popup = document.createElement('div');
+      popup.className = 'popup';
+      popup.innerHTML = `
+        <div class="alert fade alert-simple alert-${type} alert-dismissible text-left font__family-montserrat font__size-16 font__weight-light brk-library-rendered rendered show" role="alert">
+          <button type="button" class="close font__size-18" onclick="this.parentElement.parentElement.remove()">
+            <span aria-hidden="true">
+              <i class="fa fa-times ${type === 'success' ? 'greencross' : type === 'danger' ? 'danger' : type === 'warning' ? 'warning' : 'alertprimary'}"></i>
+            </span>
+            <span class="sr-only">Close</span>
+          </button>
+          <i class="start-icon ${type === 'success' ? 'far fa-check-circle faa-tada animated' : type === 'info' ? 'fa fa-info-circle faa-shake animated' : type === 'warning' ? 'fa fa-exclamation-triangle faa-flash animated' : type === 'danger' ? 'far fa-times-circle faa-pulse animated' : 'fa fa-thumbs-up faa-bounce animated'}"></i>
+          <strong class="font__weight-semibold">${type === 'success' ? 'Well done!' : type === 'info' ? 'Heads up!' : type === 'warning' ? 'Warning!' : type === 'danger' ? 'Oh snap!' : 'Well done!'}</strong> ${message}
+        </div>
+      `;
+      popupContainer.appendChild(popup);
+    }
+
+    // Login function
+    function login() {
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+      auth.signInWithEmailAndPassword(email, password)
+        .then((userCredential) => {
+          const user = userCredential.user;
+          console.log('Logged in:', user);
+          showPopup("You have successfully logged in!", "success");
+          updateUI(user);
+          loadUserInfo(user.uid);
+        })
+        .catch((error) => {
+          console.error('Error logging in:', error);
+          showPopup(error.message, "danger");
+        });
+    }
+
+    // Signup function
+    function signup() {
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+      auth.createUserWithEmailAndPassword(email, password)
+        .then((userCredential) => {
+          const user = userCredential.user;
+          console.log('Signed up and logged in:', user);
+          showPopup("You have successfully signed up!", "success");
+          updateUI(user);
+          loadUserInfo(user.uid);
+        })
+        .catch((error) => {
+          console.error('Error signing up:', error);
+          showPopup(error.message, "danger");
+        });
+    }
+
+    // Logout function
+    function logout() {
+      auth.signOut().then(() => {
+        console.log('Logged out');
+        showPopup("You have successfully logged out!", "info");
+        updateUI(null);
+        document.getElementById('name').value = '';
+      }).catch((error) => {
+        console.error('Error logging out:', error);
+        showPopup(error.message, "danger");
+      });
+    }
+
+    // Save name to Firebase Realtime Database
+    function saveName() {
+      const user = auth.currentUser;
+      if (user) {
+        const name = document.getElementById('name').value;
+        database.ref('users/' + user.uid).set({
+          name: name
+        }).then(() => {
+          console.log('Name saved');
+          showPopup("Name saved successfully!", "success");
+        }).catch((error) => {
+          console.error('Error saving name:', error);
+          showPopup(error.message, "danger");
+        });
+      } else {
+        showPopup('No user is currently logged in.', "warning");
+      }
+    }
+
+    // Load user info from Firebase Realtime Database
+    function loadUserInfo(uid) {
+      database.ref('users/' + uid).once('value')
+        .then((snapshot) => {
+          const userData = snapshot.val();
+          if (userData && userData.name) {
+            document.getElementById('name').value = userData.name;
+          }
+        })
+        .catch((error) => {
+          console.error('Error loading user info:', error);
+          showPopup(error.message, "danger");
+        });
+    }
+
+    // Update UI based on user's login state
+    function updateUI(user) {
+      if (user) {
+        document.getElementById('authContainer').style.display = 'none';
+        document.getElementById('userActions').style.display = 'block';
+        document.getElementById('userInfo').style.display = 'block';
+      } else {
+        document.getElementById('authContainer').style.display = 'block';
+        document.getElementById('userActions').style.display = 'none';
+        document.getElementById('userInfo').style.display = 'none';
+      }
+    }
+
+    // Listen for auth state changes
+    auth.onAuthStateChanged((user) => {
+      updateUI(user);
+      if (user) {
+        console.log('User is logged in:', user);
+        loadUserInfo(user.uid);
+      } else {
+        console.log('User is logged out');
+        document.getElementById('name').value = '';
+      }
+    });
+  </script>
+</body>
+</html>

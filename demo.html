@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SPMoney Game Demo</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+  <style>
+    body {
+      background-color: black;
+      color: white;
+      font-family: 'Arial', sans-serif;
+      padding: 20px;
+      text-align: center;
+    }
+    h1 {
+      color: #4CAF50;
+    }
+    #game {
+      background-color: #121212;
+      border-radius: 10px;
+      padding: 20px;
+      box-shadow: 0px 0px 10px rgba(76, 175, 80, 0.5);
+      display: inline-block;
+    }
+    .denominations button {
+      background: none;
+      border: none;
+      margin: 10px;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+    .denominations button:hover {
+      transform: scale(1.1);
+    }
+    .denominations img {
+      width: 60px;
+      height: auto;
+      border-radius: 5px;
+      box-shadow: 0px 0px 5px rgba(255, 255, 255, 0.5);
+    }
+    .controls button {
+      margin: 10px;
+      padding: 10px 20px;
+      font-size: 16px;
+      background-color: #4CAF50;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: background-color 0.3s;
+    }
+    .controls button:hover {
+      background-color: #45a049;
+    }
+    #backButton {
+      display: block;
+      margin: 20px auto;
+      padding: 10px 20px;
+      font-size: 16px;
+      background-color: #4CAF50;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: background-color 0.3s;
+    }
+    #backButton:hover {
+      background-color: #45a049;
+    }
+    #settingsPopup {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.7);
+      justify-content: center;
+      align-items: center;
+    }
+    #settingsContent {
+      background-color: #121212;
+      padding: 20px;
+      border-radius: 10px;
+      text-align: center;
+    }
+    #settingsContent button {
+      margin: 10px;
+      padding: 10px 20px;
+      font-size: 16px;
+      background-color: #4CAF50;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    #notification {
+      display: none;
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 10px 20px;
+      border-radius: 5px;
+      color: white;
+      font-size: 18px;
+    }
+    .flash-green {
+      background-color: #4CAF50;
+    }
+    .flash-red {
+      background-color: #f44336;
+    }
+    #seedDisplay {
+      margin-top: 10px;
+      font-size: 16px;
+    }
+  </style>
+</head>
+<body>
+  <h1>SPMoney Game Demo</h1>
+  <div id="version">Version 1.0.0</div>
+  <div id="game">
+    <p id="target">Target Amount: </p>
+    <p id="total">Your Total: $0.00</p>
+    <div class="denominations">
+      <button onclick="addAmount(20)"><img src="assets/20.png" alt="$20"></button>
+      <button onclick="addAmount(10)"><img src="assets/10.png" alt="$10"></button>
+      <button onclick="addAmount(5)"><img src="assets/5.png" alt="$5"></button>
+      <button onclick="addAmount(1)"><img src="assets/1.png" alt="$1"></button>
+      <button onclick="addAmount(0.25)"><img src="assets/25c.png" alt="25¢"></button>
+      <button onclick="addAmount(0.10)"><img src="assets/10c.png" alt="10¢"></button>
+      <button onclick="addAmount(0.05)"><img src="assets/5c.png" alt="5¢"></button>
+      <button onclick="addAmount(0.01)"><img src="assets/1c.png" alt="1¢"></button>
+    </div>
+    <div class="controls">
+      <button onclick="clearTotal()">Clear</button>
+      <button onclick="stopGame()">Stop</button>
+      <button onclick="viewSeed()">View Seed</button>
+    </div>
+  </div>
+  <button id="backButton" onclick="goBack()">Back</button>
+  <div id="settingsPopup">
+    <div id="settingsContent">
+      <h2>Game Settings</h2>
+      <div>
+        <label><input type="radio" name="amountType" value="cents" checked> Just Cents</label>
+        <label><input type="radio" name="amountType" value="dollars"> Just Dollars</label>
+        <label><input type="radio" name="amountType" value="mixed"> Mixed</label>
+      </div>
+      <div>
+        <label><input type="radio" name="seedType" value="random" checked> Random Seed</label>
+        <label><input type="radio" name="seedType" value="setSeed"> Set Seed</label>
+        <input type="text" id="seedInput" placeholder="Enter seed" style="display: none;">
+      </div>
+      <button onclick="startGame()">Generate</button>
+    </div>
+  </div>
+  <div id="notification"></div>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.4.0/dist/confetti.browser.min.js"></script>
+  <script>
+    function goBack() {
+      window.location.href = 'index.html';
+    }
+
+    function showNotification(message, isCorrect) {
+      const notification = document.getElementById('notification');
+      notification.textContent = message;
+      notification.className = isCorrect ? 'flash-green' : 'flash-red';
+      notification.style.display = 'block';
+      setTimeout(() => {
+        notification.style.display = 'none';
+      }, 1000);
+    }
+
+    function flashScreen(isCorrect) {
+      const color = isCorrect ? 'rgba(76, 175, 80, 0.5)' : 'rgba(244, 67, 54, 0.8)';
+      document.body.style.backgroundColor = color;
+      setTimeout(() => {
+        document.body.style.backgroundColor = 'black';
+      }, 200);
+    }
+
+    let startTime;
+    let timerInterval;
+    let targetAmounts = [];
+    let currentIndex = 0;
+    let currentTotal = 0;
+    let gameStopped = false;
+    let seed = '';
+    let amountType = 'cents';
+
+    function startTiming() {
+      startTime = new Date();
+    }
+
+    function stopTiming() {
+      const endTime = new Date();
+      const timeTaken = (endTime - startTime) / 1000; // Time taken in seconds
+      return timeTaken;
+    }
+
+    function showCompletionAlert(timeTaken) {
+      let message = "Game completed!";
+      if (timeTaken !== undefined) {
+        message += ` Time taken: ${timeTaken.toFixed(2)} seconds.`;
+      }
+      Swal.fire({
+        title: message,
+        icon: 'success',
+        confirmButtonText: 'Cool'
+      }).then(() => {
+        confetti({
+          particleCount: 100,
+          spread: 70,
+          origin: { y: 0.6 }
+        });
+      });
+    }
+
+    function generateRandomAmount() {
+      if (amountType === 'cents') {
+        return parseFloat((Math.floor(Math.random() * 100) / 100).toFixed(2));
+      } else if (amountType === 'dollars') {
+        return parseFloat((Math.floor(Math.random() * 100) + 1).toFixed(2));
+      } else {
+        const dollars = Math.floor(Math.random() * 100) + 1;
+        const cents = Math.floor(Math.random() * 100);
+        return parseFloat((dollars + cents / 100).toFixed(2));
+      }
+    }
+
+    function generateSeedString() {
+      return targetAmounts.map(amount => Math.floor(amount * 100)).join('');
+    }
+
+    function initializeGame() {
+      const seedType = document.querySelector('input[name="seedType"]:checked').value;
+      if (seedType === 'setSeed') {
+        const seedInput = document.getElementById('seedInput').value;
+        if (seedInput) {
+          const seedArray = seedInput.split('').map((value, index, array) => {
+            if (index % 2 === 0) {
+              const combinedValue = array[index] + (array[index + 1] || '0');
+              return parseFloat((parseInt(combinedValue, 10) / 100).toFixed(2));
+            }
+            return null;
+          }).filter(value => value !== null);
+          targetAmounts = seedArray.slice(0, 5);
+          seed = seedInput;
+        }
+      } else {
+        startTiming(); // Start timing for random seed
+        targetAmounts = [];
+        for (let i = 0; i < 5; i++) {
+          targetAmounts.push(generateRandomAmount());
+        }
+        seed = generateSeedString();
+      }
+      currentIndex = 0;
+      currentTotal = 0;
+      gameStopped = false;
+      updateDisplay();
+      document.getElementById('settingsPopup').style.display = 'none';
+      showNotification(`Seed: ${seed}`, true);
+    }
+
+    function updateDisplay() {
+      document.getElementById("target").innerText = `Target Amount: $${targetAmounts[currentIndex].toFixed(2)}`;
+      document.getElementById("total").innerText = `Your Total: $${currentTotal.toFixed(2)}`;
+    }
+
+    function addAmount(value) {
+      if (gameStopped) return;
+      currentTotal = parseFloat((currentTotal + value).toFixed(2));
+      updateDisplay();
+      checkTotal();
+    }
+
+    function checkTotal() {
+      if (parseFloat(currentTotal.toFixed(2)) === targetAmounts[currentIndex]) {
+        flashScreen(true);
+        showNotification("Correct!", true);
+        if (currentIndex < targetAmounts.length - 1) {
+          currentIndex++;
+          currentTotal = 0;
+          updateDisplay();
+        } else {
+          const timeTaken = document.querySelector('input[name="seedType"]:checked').value === 'random' ? stopTiming() : undefined;
+          showCompletionAlert(timeTaken);
+          gameStopped = true;
+        }
+      } else if (currentTotal > targetAmounts[currentIndex]) {
+        flashScreen(false);
+        showNotification("Too high!", false);
+        clearTotal();
+      }
+    }
+
+    function clearTotal() {
+      currentTotal = 0;
+      updateDisplay();
+    }
+
+    function stopGame() {
+      gameStopped = true;
+      location.reload();
+    }
+
+    function viewSeed() {
+      showNotification(`Seed: ${seed}`, true);
+    }
+
+    function showSettingsPopup() {
+      document.getElementById('settingsPopup').style.display = 'flex';
+    }
+
+    function startGame() {
+      amountType = document.querySelector('input[name="amountType"]:checked').value;
+      const seedType = document.querySelector('input[name="seedType"]:checked').value;
+      if (seedType === 'setSeed') {
+        document.getElementById('seedInput').style.display = 'inline';
+      } else {
+        document.getElementById('seedInput').style.display = 'none';
+      }
+      initializeGame();
+    }
+
+    document.querySelectorAll('input[name="seedType"]').forEach((elem) => {
+      elem.addEventListener("change", function() {
+        if (this.value === 'setSeed') {
+          document.getElementById('seedInput').style.display = 'inline';
+        } else {
+          document.getElementById('seedInput').style.display = 'none';
+        }
+      });
+    });
+
+    showSettingsPopup();
+  </script>
+</body>
+</html>
